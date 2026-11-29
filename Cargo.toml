@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.75"
 description = "rCore 内存实验室：把 Rust 所有权与 rCore Lab2/Lab3 的内存管理知识点变成可交互实验"
 license = "BSD-3-Clause"
-repository = "https://github.com/<your-org>/rcore-memlab"
+repository = "https://github.com/Yxf-315/proj54-rcore-prep-sim"
 keywords = ["rcore", "os", "teaching", "sv39", "rustlings"]
 categories = ["education", "simulation"]
 

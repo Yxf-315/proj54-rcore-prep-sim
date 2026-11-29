@@ -355,7 +355,7 @@ cargo fmt --check
 ## 14. 复现与提交
 
 ```bash
-git clone https://github.com/<你的 GitHub 用户名>/proj54-rcore-prep-sim.git
+git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
 cargo test                     # 43 项测试
 cargo run -- --check cases     # 8 个配套用例

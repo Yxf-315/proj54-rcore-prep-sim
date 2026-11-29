@@ -74,7 +74,7 @@ memlab> lab lab3
 需要 Rust 1.75+（`cargo` 在 PATH 中），**不需要任何第三方 crate，也不需要联网**。
 
 ```bash
-git clone https://github.com/<你的 GitHub 用户名>/proj54-rcore-prep-sim.git
+git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
 cargo run                                # 交互模式
 cargo run -- --exec examples/tour.txt    # 回放完整演示脚本
@@ -163,7 +163,7 @@ rcore-memlab/
 ## 测试
 
 ```bash
-cargo test              # 32 个单元测试 + 端到端测试
+cargo test              # 37 个单元测试 + 端到端测试
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
