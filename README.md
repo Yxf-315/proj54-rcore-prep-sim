@@ -6,7 +6,7 @@
 >
 > 核心知识点：**地址翻译**；物理帧分配器（Lab2）作为页表的物理内存支撑，同时用于讲清 Rust 所有权。
 
-`rcore-memlab` 是一个**零依赖**的 Rust 命令行程序。它把 rCore 内核里"看不见"的内存管理搬进用户态：
+我们写了 `rcore-memlab`：一个**零依赖**的 Rust 命令行程序，把 rCore 内核里"看不见"的内存管理搬进用户态：
 物理帧是真的从一块 64 MiB 模拟内存里分配的，页表是真的按 Sv39 规则逐级读内存翻译的，
 缺页与权限异常也是真的算出来的——不是预先写好的台词。
 
@@ -32,17 +32,17 @@ memlab> lab lab3
 
 ---
 
-## 为什么做这个
+## 我们为什么做这个
 
 操作系统课程里最抽象的两块是**物理内存管理**和**地址翻译**：
 
-- 学生在 rCore 里写完 `FrameAllocator::alloc`，看到的只是一行日志；
+- 我们在 rCore 里写完 `FrameAllocator::alloc`，看到的只是一行日志；
 - 写完 `PageTable::map`，页表长什么样、翻译走了哪几级、缺页发生在第几级，全在 QEMU 里"黑箱"；
-- Rust 的所有权、借用、RAII 又常被当成语法糖，学生不知道它们**为什么**是内核的第一道安全防线。
+- Rust 的所有权、借用、RAII 又常被当成语法糖，我们不知道它们**为什么**是内核的第一道安全防线。
 
-`rcore-memlab` 把这三件事接在一起：
+我们把这三件事接在一起：
 
-| 你在本实验台看到的行为 | 对应 rCore 源码 | 对应课程知识点 |
+| 我们在实验台里看到的行为 | 对应 rCore 源码 | 对应课程知识点 |
 | --- | --- | --- |
 | 帧分配推进水位线、释放进入回收栈 | `os/src/mm/frame_allocator.rs` | 物理内存管理、连续分配 |
 | `FrameTracker` 离开作用域自动归还 | `FrameTracker::drop` | RAII、所有权、生命周期 |
@@ -67,7 +67,7 @@ memlab> lab lab3
 | Rustlings `lifetimes` | 借用检查 | `demo dangling` |
 
 > 训练营的 Rustlings 作业在 CNB 平台完成（`rustlings watch`，110 道题），
-> 本项目建议在完成 `move_semantics`、`smart_pointers`、`lifetimes` 三章后开始。
+> 我们建议在完成 `move_semantics`、`smart_pointers`、`lifetimes` 三章后开始。
 
 ## 快速开始
 
@@ -186,7 +186,7 @@ A/D 位置位、重复映射拒绝、`release` 递归回收、大页两级遍历
 ## 相关文档
 
 - [使用说明](docs/usage.md) —— 安装、命令参数、5 分钟上手、用例格式、与 rCore 源码对照
-- [实验指导书](docs/lab-guide.md) —— 学生怎么用、四个实验、思考题
+- [实验指导书](docs/lab-guide.md) —— 怎么上手、四个实验、思考题
 - [设计文档](docs/design.md) —— 需求、架构、数据结构、与 rCore 源码对照
 - [路线图](docs/roadmap.md)
 
@@ -197,6 +197,6 @@ A/D 位置位、重复映射拒绝、`release` 递归回收、大页两级遍历
 
 ## 致谢
 
-- [rCore-Tutorial-Book](https://rcore-os.cn/rCore-Tutorial-Book-v3/)：本项目的知识来源与对照对象
+- [rCore-Tutorial-Book](https://rcore-os.cn/rCore-Tutorial-Book-v3/)：我们的知识来源与对照对象
 - [Rustlings](https://github.com/rust-lang/rustlings)：所有权练习的设计参考
 - 课程课件《变量、所有权和借用》《方法、泛型和特征》《集合类型、生命周期》等
