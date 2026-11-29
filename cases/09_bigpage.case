@@ -1,0 +1,12 @@
+# 用例 09：Sv39 2 MiB 大页（L1 叶子项）
+# 预期：大页只走 L2 + L1 两级，L1 项本身就是叶子；2 MiB 内的偏移全部落在同一页。
+name: 2 MiB 大页映射与翻译
+cmd: map 0x200000 0x80200000 rw big
+want: 映射建立成功
+want: L1 叶子项
+cmd: walk 0x201234
+want: L2
+want: L1
+want: 2 MiB 大页
+want: 翻译结果
+want: 0x8020_1234

@@ -115,8 +115,8 @@ impl Kernel {
             row3("free <ppn>", "释放物理帧", "free 0x8_0001"),
             row3("frames", "帧分配器统计", "frames"),
             row3(
-                "map <va> <pa|auto> [rwxu]",
-                "建立 4 KiB 映射",
+                "map <va> <pa|auto> [rwxu] [big]",
+                "建立 4 KiB 页 / 2 MiB 大页映射",
                 "map 0x1000 auto rw",
             ),
             row3("unmap <va>", "拆除映射", "unmap 0x1000"),
@@ -140,12 +140,15 @@ impl Kernel {
     fn help_topic(&self, topic: &str) -> String {
         let text = match topic {
             "map" => {
-                "map <va> <pa|auto> [rwxu]\n\n\
+                "map <va> <pa|auto> [rwxu] [big]\n\n\
                  把虚拟页 va 映射到物理页 pa；`auto` 会自动让分配器给一帧并记在你名下。\n\
                  中间级页表缺失时会自动申请物理帧，这正是 rCore `PageTable::map` 的行为。\n\n\
+                 末尾加 `big` 建立 2 MiB 大页（L1 叶子项）：va 与 pa 都必须按 2 MiB 对齐，\n\
+                 且 pa 要显式给出——大页需要连续 512 帧，本项目不做这种自动分配。\n\n\
                  例子：\n\
-                 \x20 map 0x1000 auto rw      # 自动分配一帧，可读可写\n\
-                 \x20 map 0x2000 0x8021000 rx # 手工指定物理地址\n\n\
+                 \x20 map 0x1000 auto rw             # 自动分配一帧，可读可写\n\
+                 \x20 map 0x2000 0x8021000 rx        # 手工指定物理地址\n\
+                 \x20 map 0x200000 0x80200000 rw big # 建立 2 MiB 大页\n\n\
                  权限位：r 可读、w 可写、x 可执行、u 用户态可访问。"
             }
             "walk" => {
@@ -353,12 +356,13 @@ impl Kernel {
 
     fn cmd_map(&mut self, args: &[&str]) -> Result<String, String> {
         if args.len() < 2 {
-            return Err("用法：map <va> <pa|auto> [rwxu]，例如 map 0x1000 auto rw".into());
+            return Err("用法：map <va> <pa|auto> [rwxu] [big]，例如 map 0x1000 auto rw".into());
         }
+        let big = args[2..].iter().any(|arg| arg.eq_ignore_ascii_case("big"));
         let va_raw =
             parse_usize(args[0]).ok_or_else(|| format!("无法解析虚拟地址 `{}`", args[0]))?;
         let va = VirtAddr::new(va_raw).map_err(|e| e.to_string())?;
-        let flags = match args.get(2) {
+        let flags = match args.get(2).filter(|arg| !arg.eq_ignore_ascii_case("big")) {
             Some(raw) => {
                 parse_flags(raw).ok_or_else(|| format!("无法解析权限 `{raw}`（可用 r/w/x/u）"))?
             }
@@ -367,6 +371,13 @@ impl Kernel {
 
         let mut auto_ppn = None;
         let pa = if args[1].eq_ignore_ascii_case("auto") {
+            if big {
+                return Err(
+                    "2 MiB 大页需要连续且 2 MiB 对齐的物理帧，本项目不做自动分配；\
+                     请显式给出物理地址，例如 map 0x200000 0x80200000 rw big"
+                        .into(),
+                );
+            }
             let tracker = FrameTracker::alloc(&self.fa).map_err(|e| e.to_string())?;
             let ppn = tracker.ppn();
             let pa = tracker.start_pa();
@@ -379,12 +390,22 @@ impl Kernel {
             PhysAddr::new(raw)
         };
 
-        match self.map_inner(va, pa, flags) {
+        let mapped = if big {
+            self.map_inner_big(va, pa, flags)
+        } else {
+            self.map_inner(va, pa, flags)
+        };
+        match mapped {
             Ok(()) => {
                 self.mappings.insert(va.raw(), pa.raw());
                 let note = match auto_ppn {
                     Some(ppn) => format!("（自动分配到 PPN {}）", hex_ppn(ppn)),
                     None => String::new(),
+                };
+                let hint = if big {
+                    "大页只需 L2 表 + L1 叶子项：比 4 KiB 映射少一层页表，也少占一帧。"
+                } else {
+                    "中间级页表按需分配并清零；在 rCore 里这一步需要 FrameAllocator 提供物理帧。"
                 };
                 Ok(format!(
                     "映射建立成功：VA {} → PA {}{}\n权限：{}\n{}",
@@ -392,9 +413,7 @@ impl Kernel {
                     pa,
                     note,
                     perm_string(flags),
-                    self.ui.dim(
-                        "中间级页表按需分配并清零；在 rCore 里这一步需要 FrameAllocator 提供物理帧。"
-                    )
+                    self.ui.dim(hint)
                 ))
             }
             Err(e) => {
@@ -486,7 +505,11 @@ impl Kernel {
             let next = if !step.valid {
                 "—".to_string()
             } else if step.leaf {
-                "叶子（4 KiB 页）".to_string()
+                match step.level {
+                    0 => "叶子（4 KiB 页）".to_string(),
+                    1 => "叶子（2 MiB 大页）".to_string(),
+                    _ => "叶子（1 GiB 巨页）".to_string(),
+                }
             } else {
                 pte.next_table_pa().to_string()
             };
@@ -727,6 +750,12 @@ impl Kernel {
     fn map_inner(&mut self, va: VirtAddr, pa: PhysAddr, flags: u64) -> Result<(), MapError> {
         let mut allocator = self.fa.borrow_mut();
         self.pt.map(va, pa, flags, &mut self.mem, &mut allocator)
+    }
+
+    fn map_inner_big(&mut self, va: VirtAddr, pa: PhysAddr, flags: u64) -> Result<(), MapError> {
+        let mut allocator = self.fa.borrow_mut();
+        self.pt
+            .map_big(va, pa, flags, &mut self.mem, &mut allocator)
     }
 
     fn alloc_one(&mut self) -> Result<usize, String> {

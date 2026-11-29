@@ -91,7 +91,7 @@ cargo test                               # 43 个测试
 | `lab lab2` | 物理帧分配器实验脚本 | `lab lab2` |
 | `lab lab3` | Sv39 页表与缺页实验脚本 | `lab lab3` |
 | `alloc [n]` / `free <ppn>` | 手动分配 / 释放物理帧 | `alloc 3` |
-| `map <va> <pa\|auto> [rwxu]` | 建立 4 KiB 页映射 | `map 0x1000 auto rw` |
+| `map <va> <pa\|auto> [rwxu] [big]` | 建立 4 KiB 页 / 2 MiB 大页映射 | `map 0x1000 auto rw` |
 | `walk <va>` | 逐级遍历页表并翻译 | `walk 0x1000` |
 | `fault <va> [r\|w\|x]` | 模拟访存、观察缺页/权限异常 | `fault 0x2000 w` |
 | `demo <名称>` | 所有权演示 | `demo raii` |

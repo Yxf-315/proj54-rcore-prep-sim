@@ -61,7 +61,7 @@ memlab --check cases                # 运行配套测试样例并判定
 | --- | --- | --- | --- |
 | `alloc` | `[n]`，1–64，默认 1 | 分配 n 个物理帧 | `alloc 3` |
 | `free` | `<ppn>`，支持 `0x` 与 `_` | 释放指定物理帧 | `free 0x8_0002` |
-| `map` | `<va> <pa\|auto> [rwxu]` | 建立 4 KiB 页映射 | `map 0x1000 auto rw` |
+| `map` | `<va> <pa\|auto> [rwxu] [big]` | 建立 4 KiB 页 / 2 MiB 大页映射 | `map 0x1000 auto rw` |
 | `unmap` | `<va>` | 拆除映射 | `unmap 0x1000` |
 | `walk` | `<va>` | 逐级遍历并翻译 | `walk 0x1000` |
 | `fault` | `<va> [r\|w\|x]` | 模拟一次访存 | `fault 0x2000 w` |

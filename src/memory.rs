@@ -8,6 +8,8 @@ use core::fmt;
 
 /// 页大小：4 KiB。
 pub const PAGE_SIZE: usize = 4096;
+/// 2 MiB 大页：Sv39 里 L1 叶子项覆盖的字节数（512 × 4 KiB）。
+pub const BIG_PAGE_SIZE: usize = 1 << 21;
 /// 页内偏移位数。
 pub const PAGE_SHIFT: usize = 12;
 /// 一个页表包含 512 个页表项。

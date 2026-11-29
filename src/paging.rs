@@ -11,7 +11,9 @@
 use core::fmt;
 
 use crate::frame::{FrameAllocator, PhysFrame};
-use crate::memory::{hex64, PhysAddr, PhysMemory, VirtAddr, PAGE_SIZE, PTE_PER_TABLE, SV39_LEVELS};
+use crate::memory::{
+    hex64, PhysAddr, PhysMemory, VirtAddr, BIG_PAGE_SIZE, PAGE_SIZE, PTE_PER_TABLE, SV39_LEVELS,
+};
 
 /// PTE 有效位。
 pub const PTE_V: u64 = 1 << 0;
@@ -186,6 +188,8 @@ pub enum MapError {
     NotMapped { va: VirtAddr },
     /// 地址没有按 4 KiB 对齐。
     Misaligned { va: VirtAddr, pa: PhysAddr },
+    /// 大页映射要求地址按 2 MiB 对齐。
+    MisalignedBig { va: VirtAddr, pa: PhysAddr },
     /// 物理地址不在模拟内存范围内。
     BadPhysAddr { pa: PhysAddr },
     /// 页表结构损坏。
@@ -205,6 +209,9 @@ impl fmt::Display for MapError {
             MapError::NotMapped { va } => write!(f, "VA={va} 没有建立映射，无法 unmap"),
             MapError::Misaligned { va, pa } => {
                 write!(f, "地址必须 4 KiB 对齐：VA={va}，PA={pa}")
+            }
+            MapError::MisalignedBig { va, pa } => {
+                write!(f, "大页映射要求 2 MiB 对齐：VA={va}，PA={pa}")
             }
             MapError::BadPhysAddr { pa } => write!(f, "物理地址 {pa} 不在模拟内存范围内"),
             MapError::Corrupt { va } => write!(f, "VA={va} 的页表结构已损坏"),
@@ -294,6 +301,63 @@ impl PageTable {
         }
 
         Err(MapError::Corrupt { va })
+    }
+
+    /// 建立 2 MiB 大页映射：L2 选表，L1 直接落叶子项。
+    ///
+    /// 与 [`PageTable::map`] 的区别就是"少走一级"：不创建 L0 表，
+    /// 因此一个 2 MiB 区间只占一张 L2 表，这正是 rCore 里大页省下的那帧。
+    pub fn map_big(
+        &mut self,
+        va: VirtAddr,
+        pa: PhysAddr,
+        flags: u64,
+        mem: &mut PhysMemory,
+        fa: &mut FrameAllocator,
+    ) -> Result<(), MapError> {
+        if va.raw() % BIG_PAGE_SIZE != 0 || pa.raw() % BIG_PAGE_SIZE != 0 {
+            return Err(MapError::MisalignedBig { va, pa });
+        }
+        if !mem.contains(pa) {
+            return Err(MapError::BadPhysAddr { pa });
+        }
+
+        // L2：拿到（或先申请）下一级页表。
+        let l2_index = va.index(2);
+        let l2_pte_pa = PhysAddr(self.root.start_pa().raw() + l2_index * 8);
+        let Some(raw) = mem.read_u64(l2_pte_pa) else {
+            return Err(MapError::Corrupt { va });
+        };
+        let l2 = PageTableEntry(raw);
+        if l2.is_valid() && l2.is_leaf() {
+            return Err(MapError::AlreadyMapped { va });
+        }
+        let l1_pa = if l2.is_valid() {
+            l2.next_table_pa()
+        } else {
+            let child = fa.alloc().map_err(MapError::from)?;
+            let child_pa = child.start_pa();
+            if !mem.zero_frame(child_pa) || !mem.contains(child_pa) {
+                return Err(MapError::Corrupt { va });
+            }
+            let link = PageTableEntry::new(child.ppn(), PTE_V);
+            mem.write_u64(l2_pte_pa, link.raw());
+            child_pa
+        };
+
+        // L1：直接写叶子项，不再往下建 L0 表。
+        let l1_index = va.index(1);
+        let l1_pte_pa = PhysAddr(l1_pa.raw() + l1_index * 8);
+        let Some(raw) = mem.read_u64(l1_pte_pa) else {
+            return Err(MapError::Corrupt { va });
+        };
+        if PageTableEntry(raw).is_valid() {
+            // 已经有 4 KiB 页链或另一个大页，都算冲突。
+            return Err(MapError::AlreadyMapped { va });
+        }
+        let leaf = PageTableEntry::new(pa.page_index(), flags | PTE_V);
+        mem.write_u64(l1_pte_pa, leaf.raw());
+        Ok(())
     }
 
     /// 拆除 4 KiB 映射，返回被映射的物理帧号。
@@ -446,6 +510,92 @@ mod tests {
     fn alloc_frame(f: &mut Fixture) -> PhysAddr {
         let frame = f.fa.alloc().unwrap();
         frame.start_pa()
+    }
+
+    /// 4 MiB 内存，够放下一个 2 MiB 大页。
+    fn fixture_big() -> Fixture {
+        let base = PhysAddr::new(0x8000_0000);
+        let mut mem = PhysMemory::new(base.raw(), 1024 * PAGE_SIZE);
+        let mut fa = FrameAllocator::new(base, PhysAddr::new(base.raw() + 1024 * PAGE_SIZE));
+        let pt = PageTable::new(&mut mem, &mut fa).unwrap();
+        Fixture { mem, fa, pt }
+    }
+
+    #[test]
+    fn map_big_translates_within_2mib() {
+        let mut f = fixture_big();
+        f.pt.map_big(
+            VirtAddr::new(0x20_0000).unwrap(),
+            PhysAddr::new(0x8020_0000),
+            PTE_R | PTE_W | PTE_U,
+            &mut f.mem,
+            &mut f.fa,
+        )
+        .unwrap();
+
+        // 2 MiB 内的偏移（含超过 12 位的部分）都要落在同一页。
+        let hit =
+            f.pt.translate(
+                VirtAddr::new(0x20_1234).unwrap(),
+                AccessType::Read,
+                &mut f.mem,
+            )
+            .unwrap();
+        assert_eq!(hit.raw(), 0x8020_1234);
+
+        let tail =
+            f.pt.translate(
+                VirtAddr::new(0x3f_f000).unwrap(),
+                AccessType::Write,
+                &mut f.mem,
+            )
+            .unwrap();
+        assert_eq!(tail.raw(), 0x803f_f000);
+    }
+
+    #[test]
+    fn map_big_walk_stops_at_l1() {
+        let mut f = fixture_big();
+        f.pt.map_big(
+            VirtAddr::new(0x20_0000).unwrap(),
+            PhysAddr::new(0x8020_0000),
+            PTE_R,
+            &mut f.mem,
+            &mut f.fa,
+        )
+        .unwrap();
+
+        let steps = f.pt.walk(VirtAddr::new(0x20_0000).unwrap(), &f.mem);
+        assert_eq!(steps.len(), 2, "大页只需要 L2 + L1 两级");
+        assert_eq!(steps[0].level, 2);
+        assert!(!steps[0].leaf);
+        assert_eq!(steps[1].level, 1);
+        assert!(steps[1].leaf);
+    }
+
+    #[test]
+    fn map_big_rejects_misaligned() {
+        let mut f = fixture_big();
+        let va = VirtAddr::new(0x1000).unwrap();
+        let pa = PhysAddr::new(0x8020_0000);
+        let err =
+            f.pt.map_big(va, pa, PTE_R, &mut f.mem, &mut f.fa)
+                .unwrap_err();
+        assert_eq!(err, MapError::MisalignedBig { va, pa });
+    }
+
+    #[test]
+    fn map_big_conflicts_with_4k_page() {
+        let mut f = fixture_big();
+        let va = VirtAddr::new(0x20_0000).unwrap();
+        let pa = alloc_frame(&mut f);
+        f.pt.map(va, pa, PTE_R | PTE_W, &mut f.mem, &mut f.fa)
+            .unwrap();
+
+        let err =
+            f.pt.map_big(va, PhysAddr::new(0x8020_0000), PTE_R, &mut f.mem, &mut f.fa)
+                .unwrap_err();
+        assert_eq!(err, MapError::AlreadyMapped { va });
     }
 
     #[test]
