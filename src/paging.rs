@@ -360,37 +360,50 @@ impl PageTable {
         Ok(())
     }
 
-    /// 拆除 4 KiB 映射，返回被映射的物理帧号。
+    /// 拆除映射，返回被映射的物理帧号（4 KiB 页与大页都适用）。
     ///
-    /// 注意：中间级页表不会在这里回收（rCore 的 `unmap` 也不做），
-    /// 整体回收请调用 [`PageTable::release`]。
-    pub fn unmap(&mut self, va: VirtAddr, mem: &mut PhysMemory) -> Result<usize, MapError> {
-        let mut table_pa = self.root.start_pa();
-        for level in (0..SV39_LEVELS).rev() {
-            let index = va.index(level);
-            let pte_pa = PhysAddr(table_pa.raw() + index * 8);
-            let Some(raw) = mem.read_u64(pte_pa) else {
-                return Err(MapError::Corrupt { va });
-            };
-            let pte = PageTableEntry(raw);
-            if !pte.is_valid() {
-                return Err(MapError::NotMapped { va });
-            }
-            if level == 0 {
-                if !pte.is_leaf() {
-                    return Err(MapError::Corrupt { va });
-                }
-                mem.write_u64(pte_pa, 0);
-                return Ok(pte.ppn());
-            }
-            if pte.is_leaf() {
-                // 大页：整页拆除。
-                mem.write_u64(pte_pa, 0);
-                return Ok(pte.ppn());
-            }
-            table_pa = pte.next_table_pa();
+    /// 和 rCore 的 `unmap` 不同：这里会把因为拆除而变空的中间级页表一并归还给
+    /// `FrameAllocator`，所以"`map` 申请了几帧、`unmap` 就还回几帧"是能对账的。
+    pub fn unmap(
+        &mut self,
+        va: VirtAddr,
+        mem: &mut PhysMemory,
+        fa: &mut FrameAllocator,
+    ) -> Result<usize, MapError> {
+        Self::unmap_at(self.root.start_pa(), SV39_LEVELS - 1, va, mem, fa)
+    }
+
+    /// 递归拆除：先拆叶子，再自底向上回收变空的页表。
+    fn unmap_at(
+        table_pa: PhysAddr,
+        level: usize,
+        va: VirtAddr,
+        mem: &mut PhysMemory,
+        fa: &mut FrameAllocator,
+    ) -> Result<usize, MapError> {
+        let pte_pa = PhysAddr(table_pa.raw() + va.index(level) * 8);
+        let Some(raw) = mem.read_u64(pte_pa) else {
+            return Err(MapError::Corrupt { va });
+        };
+        let pte = PageTableEntry(raw);
+        if !pte.is_valid() {
+            return Err(MapError::NotMapped { va });
         }
-        Err(MapError::Corrupt { va })
+        if pte.is_leaf() || level == 0 {
+            if !pte.is_leaf() {
+                return Err(MapError::Corrupt { va });
+            }
+            mem.write_u64(pte_pa, 0);
+            return Ok(pte.ppn());
+        }
+
+        let child_pa = pte.next_table_pa();
+        let ppn = Self::unmap_at(child_pa, level - 1, va, mem, fa)?;
+        if table_is_empty(child_pa, mem) {
+            fa.free_frame(child_pa.page_index());
+            mem.write_u64(pte_pa, 0);
+        }
+        Ok(ppn)
     }
 
     /// 逐级遍历，返回每一级的 PTE 情况（用于 `walk` 命令与教学展示）。
@@ -471,6 +484,11 @@ impl PageTable {
     pub fn release(self, mem: &mut PhysMemory, fa: &mut FrameAllocator) {
         free_table(self.root.ppn(), mem, fa);
     }
+}
+
+/// 一张页表是否 512 项全空（用于 unmap 后判断能否回收）。
+fn table_is_empty(table_pa: PhysAddr, mem: &PhysMemory) -> bool {
+    (0..PTE_PER_TABLE).all(|i| mem.read_u64(PhysAddr(table_pa.raw() + i * 8)).unwrap_or(0) == 0)
 }
 
 fn free_table(ppn: usize, mem: &mut PhysMemory, fa: &mut FrameAllocator) {
@@ -681,9 +699,79 @@ mod tests {
         let va = VirtAddr::new(0x6000).unwrap();
         let pa = alloc_frame(&mut f);
         f.pt.map(va, pa, PTE_R, &mut f.mem, &mut f.fa).unwrap();
-        let ppn = f.pt.unmap(va, &mut f.mem).unwrap();
+        let ppn = f.pt.unmap(va, &mut f.mem, &mut f.fa).unwrap();
         assert_eq!(ppn, pa.page_index());
         assert!(f.pt.translate(va, AccessType::Read, &mut f.mem).is_err());
+    }
+
+    #[test]
+    fn unmap_reclaims_empty_table_chain() {
+        let mut f = fixture();
+        let base = f.fa.stats().allocated;
+        let va = VirtAddr::new(0x1000).unwrap();
+        let pa = alloc_frame(&mut f);
+        f.pt.map(va, pa, PTE_R | PTE_W, &mut f.mem, &mut f.fa)
+            .unwrap();
+        assert_eq!(
+            f.fa.stats().allocated,
+            base + 3,
+            "应额外申请 1 个数据帧与 L1/L0 两张表"
+        );
+
+        f.pt.unmap(va, &mut f.mem, &mut f.fa).unwrap();
+        assert_eq!(
+            f.fa.stats().allocated,
+            base + 1,
+            "空表应全部归还，只剩数据帧"
+        );
+    }
+
+    #[test]
+    fn unmap_keeps_shared_page_tables() {
+        let mut f = fixture();
+        let va_a = VirtAddr::new(0x1000).unwrap();
+        let va_b = VirtAddr::new(0x2000).unwrap();
+        let pa_a = alloc_frame(&mut f);
+        let pa_b = alloc_frame(&mut f);
+        f.pt.map(va_a, pa_a, PTE_R, &mut f.mem, &mut f.fa).unwrap();
+        f.pt.map(va_b, pa_b, PTE_R, &mut f.mem, &mut f.fa).unwrap();
+
+        f.pt.unmap(va_a, &mut f.mem, &mut f.fa).unwrap();
+        // va_a 与 va_b 共用 L0/L1，表里还有 va_b 的项，绝不能回收。
+        assert!(f.pt.translate(va_b, AccessType::Read, &mut f.mem).is_ok());
+        assert_eq!(f.pt.walk(va_b, &f.mem).len(), 3);
+    }
+
+    #[test]
+    fn map_unmap_round_trip_restores_frame_baseline() {
+        let mut f = fixture();
+        let base = f.fa.stats().allocated;
+        let mut mapped = Vec::new();
+        for i in 0..5 {
+            let va = VirtAddr::new(0x1000 * (i + 1)).unwrap();
+            let pa = alloc_frame(&mut f);
+            f.pt.map(va, pa, PTE_R | PTE_W, &mut f.mem, &mut f.fa)
+                .unwrap();
+            mapped.push(va);
+        }
+        for va in &mapped {
+            f.pt.unmap(*va, &mut f.mem, &mut f.fa).unwrap();
+        }
+        // 页表帧全部归还，只剩根表与被 unmap 后仍在持有的 5 个数据帧。
+        assert_eq!(f.fa.stats().allocated, base + 5);
+    }
+
+    #[test]
+    fn unmap_big_page_reclaims_l1_table() {
+        let mut f = fixture_big();
+        let base = f.fa.stats().allocated;
+        let va = VirtAddr::new(0x20_0000).unwrap();
+        f.pt.map_big(va, PhysAddr::new(0x8020_0000), PTE_R, &mut f.mem, &mut f.fa)
+            .unwrap();
+        assert_eq!(f.fa.stats().allocated, base + 1, "大页只多一张 L1 表");
+
+        f.pt.unmap(va, &mut f.mem, &mut f.fa).unwrap();
+        assert_eq!(f.fa.stats().allocated, base);
     }
 
     #[test]

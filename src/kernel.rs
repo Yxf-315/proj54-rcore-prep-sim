@@ -430,9 +430,16 @@ impl Kernel {
         let va_raw = parse_usize(raw).ok_or_else(|| format!("无法解析虚拟地址 `{raw}`"))?;
         let va = VirtAddr::new(va_raw).map_err(|e| e.to_string())?;
 
-        match self.pt.unmap(va, &mut self.mem) {
+        let before = self.fa.borrow().stats().allocated;
+        let mut allocator = self.fa.borrow_mut();
+        let result = self.pt.unmap(va, &mut self.mem, &mut allocator);
+        drop(allocator);
+
+        match result {
             Ok(ppn) => {
                 self.mappings.remove(&va.raw());
+                let after = self.fa.borrow().stats().allocated;
+                let reclaimed = before.saturating_sub(after);
                 let held = self.owned.contains_key(&ppn);
                 let next = if held {
                     "该物理帧仍由 FrameTracker 持有，可用 free 回收。"
@@ -440,12 +447,15 @@ impl Kernel {
                     "该物理帧不在实验台持有列表中。"
                 };
                 Ok(format!(
-                    "已拆除 VA {} 的映射（原物理帧 PPN {}）。{}\n{}",
+                    "已拆除 VA {} 的映射（原物理帧 PPN {}）。{}\n回收页表帧：{} 个。\n{}",
                     va,
                     hex_ppn(ppn),
                     next,
-                    self.ui
-                        .dim("中间级页表不随 unmap 回收；rCore 的 unmap 同样只清叶子项。")
+                    reclaimed,
+                    self.ui.dim(
+                        "rCore 的 unmap 只清叶子项；这里额外把变空的中间级页表还给分配器，\
+                         所以 map 申请几帧、unmap 就还回几帧。"
+                    )
                 ))
             }
             Err(e) => Err(e.to_string()),
@@ -678,9 +688,10 @@ impl Kernel {
 
         out.push_str("\n\n");
         out.push_str("最后拆除 VA 0x0000_3000 的映射，再走一次页表：\n");
-        self.pt
-            .unmap(va_rx, &mut self.mem)
-            .map_err(|e| e.to_string())?;
+        let mut allocator = self.fa.borrow_mut();
+        let unmapped = self.pt.unmap(va_rx, &mut self.mem, &mut allocator);
+        drop(allocator);
+        unmapped.map_err(|e| e.to_string())?;
         self.mappings.remove(&va_rx.raw());
         out.push_str(&self.walk_report(va_rx));
 
