@@ -79,7 +79,7 @@ cd proj54-rcore-prep-sim
 cargo run                                # 交互模式
 cargo run -- --exec examples/tour.txt    # 回放完整演示脚本
 cargo run -- --check cases               # 运行配套测试样例
-cargo test                               # 43 个测试
+cargo test                               # 51 个测试
 ```
 
 > 仓库同时提供 Dockerfile 与预编译二进制，评审现场断网也能演示。
@@ -163,18 +163,20 @@ rcore-memlab/
 ## 测试
 
 ```bash
-cargo test              # 37 个单元测试 + 端到端测试
+cargo test              # 45 个单元测试 + 端到端测试
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
 覆盖点：分配/回收/LIFO 复用/耗尽、RAII 泄漏检测、三级遍历、未映射缺页、权限异常、
-A/D 位置位、重复映射拒绝、`release` 递归回收、命令解析、实验脚本可重复运行。
+A/D 位置位、重复映射拒绝、`release` 递归回收、大页两级遍历、`unmap` 回收空页表、
+命令解析、实验脚本可重复运行。
 
 ## 路线图
 
-- **第一阶段（本仓库当前状态）**：Lab2 帧分配器 + Lab3 Sv39 页表 + 所有权演示 + 测试 + 文档。
-- **第二阶段**：`lab4` 任务切换可视化（TCB 所有权）、COW 演示、`unmap` 回收空页表、
+- **第一阶段（本仓库当前状态）**：Lab2 帧分配器 + Lab3 Sv39 页表（含 2 MiB 大页映射与
+  `unmap` 空表回收）+ 所有权演示 + 测试 + 文档。
+- **第二阶段**：`lab4` 任务切换可视化（TCB 所有权）、COW 演示、
   交互式闯关模式（题目 + 自动判分）。
 - **第三阶段**：与真实 rCore 仓库联动的"对照模式"（同一操作在内核与模拟器中并排展示）、
   WebAssembly 版本、教师端实验配置。

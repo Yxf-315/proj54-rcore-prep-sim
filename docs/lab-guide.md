@@ -200,19 +200,23 @@ memlab> fault 0x2000 r
 
 从下面任选一项，在 `src/` 中实现并补充测试：
 
-### A. `unmap` 时回收空页表
+### A. `unmap` 时回收空页表（已在 v0.1.x 实现，可作为读源码练习）
 
-当前 `PageTable::unmap` 只清叶子项，中间级页表会一直占着帧。实现：
+参考实现在 `PageTable::unmap_at`：
 
-- 拆除叶子后，若某一级页表的 512 项全为空，则释放该页表帧并把上级 PTE 清零；
-- 增加命令 `unmap --prune <va>` 或在 `unmap` 中默认开启；
-- 验收：`map` 一页后 `unmap`，分配器持有帧数回到映射前。
+- 拆掉叶子后自底向上检查，若某一级页表的 512 项全为空，就释放该页表帧并把上级 PTE 清零；
+- 命令层不需要额外开关，`unmap <va>` 默认回收；
+- 验收：`map` 一页后 `unmap`，分配器持有帧数回到映射前
+  （对应测试 `unmap_reclaims_empty_table_chain`）。
 
-### B. 大页映射（2 MiB）
+### B. 大页映射（2 MiB）（已在 v0.1.x 实现，可作为读源码练习）
 
-- 实现 `map_huge <va> <pa>`，在 L1 直接写叶子项（`R/W/X` 置位、不再指向 L0）；
-- 让 `walk` 与 `translate` 能正确处理大页（`translate` 已支持叶子出现在任意级）；
-- 验收：`map_huge` 后 `walk` 只走两级，翻译 `va + 0x1ff000` 仍正确。
+参考实现在 `PageTable::map_big`，命令为 `map <va> <pa> big`：
+
+- 在 L1 直接写叶子项（`R/W/X` 置位、不再指向 L0）；
+- `walk` 与 `translate` 按 `PAGE_SHIFT + 9 * level` 处理任意级的叶子；
+- 验收：`map 0x200000 0x80200000 rw big` 后 `walk` 只走两级，翻译 `0x3ff000` 仍正确
+  （对应用例 `09_bigpage.case`）。
 
 ### C. COW 引用计数模拟
 
@@ -231,7 +235,7 @@ memlab> fault 0x2000 r
 3. 页表项里的 PPN 是物理地址还是虚拟地址？为什么？
 4. `translate` 成功后为什么要置 A/D 位？不置会怎样？
 5. 如果把 `PageTable::map` 的 `&mut self` 改成 `&self`，Rust 还能保证安全吗？
-6. 本实验台的 `unmap` 不回收中间级页表，会造成什么后果？rCore 是怎么处理的？
+6. 本实验台的 `unmap` 会回收变空的中间级页表，而 rCore 的原版不回收。两种做法各有什么代价？
 7. 为什么 `walk` 在遇到第一个无效 PTE 时就停止，而不是继续往下读？
 8. 如果物理内存只有 4 帧，`map` 一个新地址最多可能失败在哪一步？
 

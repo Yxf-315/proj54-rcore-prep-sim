@@ -42,8 +42,8 @@ Lab2 的帧分配器作为页表的物理内存来源保留，同时用于演示
 
 - 不实现完整的 RISC-V 模拟器，不执行真实机器码；
 - 不替代 rCore 本身的内核实验，而是其"观察窗口"与"前置训练"；
-- 第一阶段不支持高半区内核地址（`0xffff_ffc0_...`）、多级大页映射与多进程地址空间
-  （大页与 `unmap` 空表回收列入第二阶段挑战题）。
+- 第一阶段不支持高半区内核地址（`0xffff_ffc0_...`）与多进程地址空间
+  （2 MiB 大页与 `unmap` 空表回收已在 v0.1.x 补齐）。
 
 ## 3. 需求分析
 
@@ -277,7 +277,7 @@ translate(va, access):
 2. **PTE 正确**：`(ppn << 10) | flags`，PPN 取 44 位，保留位不被污染。
 3. **边界**：`PhysMemory` 越界读写返回 `None/false`；`VirtAddr::new` 拒绝 `≥ 2^38`；
    `map` 拒绝未对齐与非内存内物理地址；`translate` 拒绝非叶子链末尾。
-4. **一致性**：`unmap` 清叶子项并返回 PPN；`release` 归还所有页表帧，
+4. **一致性**：`unmap` 清叶子项、回收变空的中间级页表并返回 PPN；`release` 归还所有页表帧，
    单元测试 `release_returns_all_table_frames` 验证"只剩数据帧"。
 5. **不变量**：分配器 `allocated` 与 `recycled` 的关系由多个测试守住；
    `demos_do_not_leak_except_leak_demo` 验证演示脚本不会偷偷泄漏。
@@ -309,8 +309,8 @@ cargo fmt --check
 ## 11. 局限与后续
 
 - 不支持高半区内核地址与多地址空间（第二阶段：ASID、内核页表映射）；
-- 不支持 2 MiB / 1 GiB 大页映射（已列入挑战题 B）；
-- `unmap` 不回收空页表（已列入挑战题 A）；
+- 已支持 2 MiB 大页（L1 叶子项），暂不支持 1 GiB 巨页；
+- `unmap` 已回收变空的中间级页表（rCore 原版不回收，这是本实验台的增强）；
 - 尚未与真实 rCore 仓库联动（第三阶段：对照模式）。
 
 第二阶段与第三阶段任务见 [roadmap.md](roadmap.md)。
