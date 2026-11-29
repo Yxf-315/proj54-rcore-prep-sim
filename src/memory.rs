@@ -85,11 +85,6 @@ impl PhysAddr {
         self.0 / PAGE_SIZE
     }
 
-    /// 页内偏移。
-    pub const fn offset(self) -> usize {
-        self.0 % PAGE_SIZE
-    }
-
     pub const fn is_page_aligned(self) -> bool {
         self.0 % PAGE_SIZE == 0
     }
@@ -257,20 +252,6 @@ impl PhysMemory {
         true
     }
 
-    pub fn read_byte(&self, pa: PhysAddr) -> Option<u8> {
-        self.offset(pa).map(|off| self.data[off])
-    }
-
-    pub fn write_byte(&mut self, pa: PhysAddr, value: u8) -> bool {
-        match self.offset(pa) {
-            Some(off) => {
-                self.data[off] = value;
-                true
-            }
-            None => false,
-        }
-    }
-
     /// 把一整帧清零（rCore 分配页表帧后必须清零，否则残留的 PTE 会被误用）。
     pub fn zero_frame(&mut self, pa: PhysAddr) -> bool {
         let Some(off) = self.offset(pa) else {
@@ -281,18 +262,6 @@ impl PhysMemory {
             return false;
         }
         self.data[off..end].fill(0);
-        true
-    }
-
-    /// 从某物理地址开始写入一段字节（用于把内核数据放进"内存"）。
-    pub fn write_bytes(&mut self, pa: PhysAddr, bytes: &[u8]) -> bool {
-        let Some(off) = self.offset(pa) else {
-            return false;
-        };
-        if off + bytes.len() > self.data.len() {
-            return false;
-        }
-        self.data[off..off + bytes.len()].copy_from_slice(bytes);
         true
     }
 }

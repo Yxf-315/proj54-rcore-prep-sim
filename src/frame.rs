@@ -97,14 +97,6 @@ impl FrameAllocator {
         }
     }
 
-    pub fn start_ppn(&self) -> usize {
-        self.start_ppn
-    }
-
-    pub fn end_ppn(&self) -> usize {
-        self.end_ppn
-    }
-
     pub fn stats(&self) -> FrameStats {
         let total = self.end_ppn - self.start_ppn;
         FrameStats {

@@ -23,8 +23,6 @@ pub const PTE_W: u64 = 1 << 2;
 pub const PTE_X: u64 = 1 << 3;
 /// 用户态可访问。
 pub const PTE_U: u64 = 1 << 4;
-/// 全局映射。
-pub const PTE_G: u64 = 1 << 5;
 /// 硬件已访问。
 pub const PTE_A: u64 = 1 << 6;
 /// 硬件已写过（脏页）。
@@ -41,10 +39,6 @@ const PPN_MASK: u64 = (1 << 44) - 1;
 pub struct PageTableEntry(pub u64);
 
 impl PageTableEntry {
-    pub const fn empty() -> Self {
-        Self(0)
-    }
-
     /// 由 PPN 与权限位构造 PTE。`V` 位需要调用者显式包含在 `flags` 里。
     pub const fn new(ppn: usize, flags: u64) -> Self {
         Self(((ppn as u64) & PPN_MASK) << 10 | (flags & 0x3ff))
@@ -52,10 +46,6 @@ impl PageTableEntry {
 
     pub const fn raw(self) -> u64 {
         self.0
-    }
-
-    pub const fn flags(self) -> u64 {
-        self.0 & 0x3ff
     }
 
     pub const fn is_valid(self) -> bool {
@@ -86,10 +76,6 @@ impl PageTableEntry {
 
     pub const fn executable(self) -> bool {
         self.0 & PTE_X != 0
-    }
-
-    pub const fn user(self) -> bool {
-        self.0 & PTE_U != 0
     }
 
     /// 人类可读的权限串，例如 `V R W -`。
