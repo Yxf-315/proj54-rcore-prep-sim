@@ -12,7 +12,9 @@ use std::rc::Rc;
 use crate::frame::{FrameAllocator, FrameStats, FrameTracker};
 use crate::memory::{hex, hex64, hex_ppn, PhysAddr, PhysMemory, VirtAddr, PAGE_SIZE};
 use crate::ownership;
-use crate::paging::{AccessType, MapError, PageTable, PageTableEntry, PTE_R, PTE_U, PTE_W, PTE_X};
+use crate::paging::{
+    AccessType, MapError, PageFault, PageTable, PageTableEntry, PTE_R, PTE_U, PTE_W, PTE_X,
+};
 use crate::ui::Ui;
 
 /// 模拟物理内存基址：与 rCore 的 `MEMORY_START` 一致（QEMU virt 平台）。
@@ -539,14 +541,29 @@ impl Kernel {
             ]);
         }
 
-        let outcome = match self.pt.translate(va, AccessType::Read, &mut self.mem) {
-            Ok(pa) => format!(
-                "{} 翻译结果：VA {} → PA {}（读访问成功）",
-                self.ui.ok("✓"),
-                va,
-                pa
-            ),
-            Err(fault) => format!("{} {}", self.ui.err("✗"), fault),
+        // 直接用遍历结果算物理地址：walk 只是"查看"，不应该像访存那样
+        // 修改 PTE 的 A/D 位，也避免为了翻译再走一遍三级页表。
+        let outcome = match steps.last() {
+            Some(step) if !step.valid => {
+                let fault = PageFault::NotMapped {
+                    level: step.level,
+                    va,
+                };
+                format!("{} {}", self.ui.err("✗"), fault)
+            }
+            Some(step) if step.leaf => {
+                let pte = PageTableEntry(step.raw);
+                let bits = crate::memory::PAGE_SHIFT + 9 * step.level;
+                let offset = va.raw() & ((1usize << bits) - 1);
+                let pa = PhysAddr((pte.ppn() << crate::memory::PAGE_SHIFT) + offset);
+                format!(
+                    "{} 翻译结果：VA {} → PA {}（读访问成功）",
+                    self.ui.ok("✓"),
+                    va,
+                    pa
+                )
+            }
+            _ => format!("{} {}", self.ui.err("✗"), PageFault::Corrupt { va }),
         };
 
         format!(
