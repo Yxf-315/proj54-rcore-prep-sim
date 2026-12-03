@@ -17,7 +17,7 @@
 git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
 
-cargo test                      # 43 项测试
+cargo test                      # 51 项测试
 cargo run -- --check cases      # 8 个配套用例
 cargo run                       # 交互模式
 cargo run -- --exec examples/tour.txt

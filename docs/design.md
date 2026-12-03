@@ -292,7 +292,7 @@ translate(va, access):
 | 手工验收 | `examples/tour.txt` | 完整演示流程、实验脚本可重复运行 |
 
 ```bash
-cargo test                              # 43 项测试
+cargo test                              # 51 项测试
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
@@ -357,7 +357,7 @@ cargo fmt --check
 ```bash
 git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
-cargo test                     # 43 项测试
+cargo test                     # 51 项测试
 cargo run -- --check cases     # 8 个配套用例
 cargo run -- --exec examples/tour.txt
 ```
