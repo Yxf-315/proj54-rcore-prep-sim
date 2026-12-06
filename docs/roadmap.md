@@ -17,7 +17,7 @@
 - [x] 命令层：`alloc/free/map/walk/fault/status/frames/demo/lab`
 - [x] 7 个所有权演示（move/clone/raii/leak/borrow/dangling/double-free）
 - [x] `lab2` / `lab3` 实验脚本与 `examples/tour.txt` 回放
-- [x] 51 项测试（45 单元 + 1 用例回归 + 5 端到端）
+- [x] 54 项测试（48 单元 + 1 用例回归 + 5 端到端）
 - [x] 实验指导书、设计文档、提交要点
 - [x] CI（Ubuntu + Windows）、Dockerfile、BSD-3-Clause License
 
