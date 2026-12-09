@@ -36,7 +36,7 @@ Lab2 的帧分配器作为页表的物理内存来源保留，同时用于演示
 2. **可交互**：REPL 命令 + 实验脚本 + 单命令模式，教师演示与学生探索共用一套接口。
 3. **可验证**：页表真实存放在内存中，翻译逐级读取；错误路径（缺页/权限）可复现。
 4. **可教学**：每个模块与 rCore 源文件一一对应，文档给出对照表与思考题。
-5. **可扩展**：命令层是纯状态机，便于第二阶段加入任务切换、COW、闯关模式。
+5. **可扩展**：命令层是纯状态机，便于第二阶段加入任务切换、闯关模式。
 
 ### 2.2 非目标
 
@@ -292,7 +292,7 @@ translate(va, access):
 | 手工验收 | `examples/tour.txt` | 完整演示流程、实验脚本可重复运行 |
 
 ```bash
-cargo test                              # 54 项测试
+cargo test                              # 59 项测试
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
@@ -357,7 +357,7 @@ cargo fmt --check
 ```bash
 git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
-cargo test                     # 54 项测试
+cargo test                     # 59 项测试
 cargo run -- --check cases     # 10 个配套用例
 cargo run -- --exec examples/tour.txt
 ```
