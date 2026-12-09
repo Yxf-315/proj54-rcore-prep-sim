@@ -14,11 +14,13 @@
 //! - [`frame`]  ：栈式物理帧分配器与 RAII 句柄（对应 `os/src/mm/frame_allocator.rs`）
 //! - [`paging`] ：Sv39 页表与地址翻译（对应 `os/src/mm/page_table.rs`）
 //! - [`ownership`]：所有权演示脚本
+//! - [`cow`]      ：写时复制演示（`Rc` 共享页 + 4 KiB 拷贝）
 //! - [`kernel`] ：命令状态机（把上面三者组装成可交互实验）
 //! - [`ui`]     ：终端表格与配色
 //! - [`repl`]   ：交互式命令行
 
 pub mod cases;
+pub mod cow;
 pub mod frame;
 pub mod kernel;
 pub mod memory;
