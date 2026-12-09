@@ -1,0 +1,8 @@
+# 用例 11：fork 之后的写时复制
+# 预期：共享只加引用计数，写入才复制一页，父子随后各自独占。
+name: 写时复制演示
+cmd: cow
+want: 写时复制
+want: 引用计数 2
+want: 各自独占
+want: Store Page Fault

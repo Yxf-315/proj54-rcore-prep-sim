@@ -1,0 +1,8 @@
+# 用例 10：unmap 只认页首
+# 预期：大页内部的地址被拒绝，页首地址才能拆掉整页。
+name: unmap 只接受页首地址
+cmd: map 0x200000 0x80200000 rw big
+cmd: unmap 0x201000
+want: 不在 L1 页首
+cmd: unmap 0x200000
+want: 已拆除

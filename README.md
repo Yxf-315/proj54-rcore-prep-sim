@@ -79,7 +79,7 @@ cd proj54-rcore-prep-sim
 cargo run                                # 交互模式
 cargo run -- --exec examples/tour.txt    # 回放完整演示脚本
 cargo run -- --check cases               # 运行配套测试样例
-cargo test                               # 51 个测试
+cargo test                               # 59 个测试
 ```
 
 > 仓库同时提供 Dockerfile 与预编译二进制，评审现场断网也能演示。
@@ -95,6 +95,7 @@ cargo test                               # 51 个测试
 | `walk <va>` | 逐级遍历页表并翻译 | `walk 0x1000` |
 | `fault <va> [r\|w\|x]` | 模拟访存、观察缺页/权限异常 | `fault 0x2000 w` |
 | `demo <名称>` | 所有权演示 | `demo raii` |
+| `cow` | 写时复制演示（`Rc` 共享页） | `cow` |
 | `status` / `frames` | 系统总览 / 分配器统计 | `status` |
 
 `help` 查看全部命令，`help map` 查看单个命令细节。
@@ -128,12 +129,13 @@ rcore-memlab/
 │   ├── frame.rs       # 栈式帧分配器 + FrameTracker（对应 frame_allocator.rs）
 │   ├── paging.rs      # Sv39 页表、map/unmap/translate/walk（对应 page_table.rs）
 │   ├── ownership.rs   # 7 个所有权演示脚本
+│   ├── cow.rs         # 写时复制演示（Rc 共享页 + 4 KiB 拷贝）
 │   ├── kernel.rs      # 命令状态机 + lab2/lab3 实验脚本（可测试）
 │   ├── cases.rs       # 配套测试样例的解析与判定
 │   ├── ui.rs          # CJK 宽度正确的表格渲染
 │   ├── repl.rs        # 交互式命令行
 │   └── main.rs        # 入口：交互 / -c / --exec / --check
-├── cases/             # 8 个 .case 测试样例（对应 rCore 实验观察点）
+├── cases/             # 11 个 .case 测试样例（对应 rCore 实验观察点）
 ├── examples/tour.txt  # 完整演示脚本（可回放）
 ├── docs/
 │   ├── usage.md       # 使用说明（交付物之一）
@@ -163,20 +165,20 @@ rcore-memlab/
 ## 测试
 
 ```bash
-cargo test              # 45 个单元测试 + 端到端测试
+cargo test              # 53 个单元测试 + 端到端测试
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
 覆盖点：分配/回收/LIFO 复用/耗尽、RAII 泄漏检测、三级遍历、未映射缺页、权限异常、
 A/D 位置位、重复映射拒绝、`release` 递归回收、大页两级遍历、`unmap` 回收空页表、
-命令解析、实验脚本可重复运行。
+COW 共享与复制、命令解析、实验脚本可重复运行。
 
 ## 路线图
 
 - **第一阶段（本仓库当前状态）**：Lab2 帧分配器 + Lab3 Sv39 页表（含 2 MiB 大页映射与
   `unmap` 空表回收）+ 所有权演示 + 测试 + 文档。
-- **第二阶段**：`lab4` 任务切换可视化（TCB 所有权）、COW 演示、
+- **第二阶段**：`lab4` 任务切换可视化（TCB 所有权）、
   交互式闯关模式（题目 + 自动判分）。
 - **第三阶段**：与真实 rCore 仓库联动的"对照模式"（同一操作在内核与模拟器中并排展示）、
   WebAssembly 版本、教师端实验配置。

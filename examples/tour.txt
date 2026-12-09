@@ -31,6 +31,19 @@ demo move
 demo clone
 demo double-free
 
-# 9. 两个实验脚本
+# 9. 2 MiB 大页：只走 L2、L1 两级，L1 项本身就是叶子
+map 0x200000 0x80200000 rw big
+walk 0x201234
+
+# 10. 拆除映射：0x1000 和 0x2000 共用一张 L0 表，
+#     先拆 0x1000 时表还非空，回收 0 帧；再拆 0x2000，表空了才跟着回收
+unmap 0x1000
+unmap 0x2000
+frames
+
+# 11. 写时复制：fork 只加引用计数，写入才复制一页
+cow
+
+# 12. 两个实验脚本
 lab lab2
 lab lab3

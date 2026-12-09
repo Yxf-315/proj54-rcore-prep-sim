@@ -14,10 +14,11 @@
 - [x] PTE 位域与 A/D 位、缺页层级、权限异常
 - [x] 2 MiB 大页映射（L1 叶子项，`map <va> <pa> big`）
 - [x] `unmap` 回收变空的中间级页表，`map`/`unmap` 帧数可对账
+- [x] COW 写时复制演示（`Rc` 共享页 + 4 KiB 拷贝）
 - [x] 命令层：`alloc/free/map/walk/fault/status/frames/demo/lab`
 - [x] 7 个所有权演示（move/clone/raii/leak/borrow/dangling/double-free）
 - [x] `lab2` / `lab3` 实验脚本与 `examples/tour.txt` 回放
-- [x] 51 项测试（45 单元 + 1 用例回归 + 5 端到端）
+- [x] 59 项测试（53 单元 + 1 用例回归 + 5 端到端）
 - [x] 实验指导书、设计文档、提交要点
 - [x] CI（Ubuntu + Windows）、Dockerfile、BSD-3-Clause License
 
@@ -31,14 +32,13 @@
 | 任务 | 说明 | 验收 | 预估 |
 | --- | --- | --- | --- |
 | 任务切换可视化 | 用 `TaskControlBlock` 持有 `FrameTracker`，模拟 `fork` 时的地址空间复制；展示 TCB 的所有权树 | `task fork` 后父子页表独立；`task switch` 打印上下文切换 | 12 h |
-| COW 演示 | `Rc<FrameTracker>` 共享页，写时复制；引用计数可视化 | `cow` 命令：写前计数 2，写后各自 1 | 8 h |
 | `unmap` 回收空页表 | 叶子拆除后递归释放空表，上级 PTE 清零 | `map` + `unmap` 后帧数回到映射前 | 6 h |
 | 大页映射 | 2 MiB 页（L1 叶子项） | `walk` 只走两级，翻译正确 | 6 h |
 | 闯关模式 | 出题 → 学生输入 → 自动判分 → 进度保存 | `challenge` 命令，5 关，可重玩 | 10 h |
 | 教师配置 | 通过 `lab.toml` 配置内存大小、题目、初始状态 | 无代码改动切换实验参数 | 4 h |
 
-> `unmap` 回收空页表与 2 MiB 大页映射已在 v0.1.x 提前落地（见第一阶段清单），
-> 本节保留原计划以便对照。
+> `unmap` 回收空页表、2 MiB 大页映射与 COW 演示已在 v0.1.x 提前落地（见第一阶段清单），
+> 本节保留其余计划以便对照。
 
 ## 第三阶段：与真实内核联动（决赛）
 

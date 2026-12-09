@@ -190,6 +190,8 @@ pub enum MapError {
     Misaligned { va: VirtAddr, pa: PhysAddr },
     /// 大页映射要求地址按 2 MiB 对齐。
     MisalignedBig { va: VirtAddr, pa: PhysAddr },
+    /// 要拆的地址不是该级页的页首。
+    NotPageBase { level: usize, va: VirtAddr },
     /// 物理地址不在模拟内存范围内。
     BadPhysAddr { pa: PhysAddr },
     /// 页表结构损坏。
@@ -212,6 +214,9 @@ impl fmt::Display for MapError {
             }
             MapError::MisalignedBig { va, pa } => {
                 write!(f, "大页映射要求 2 MiB 对齐：VA={va}，PA={pa}")
+            }
+            MapError::NotPageBase { level, va } => {
+                write!(f, "VA={va} 不在 L{level} 页首，请用该页的起始地址 unmap")
             }
             MapError::BadPhysAddr { pa } => write!(f, "物理地址 {pa} 不在模拟内存范围内"),
             MapError::Corrupt { va } => write!(f, "VA={va} 的页表结构已损坏"),
@@ -318,7 +323,8 @@ impl PageTable {
         if va.raw() % BIG_PAGE_SIZE != 0 || pa.raw() % BIG_PAGE_SIZE != 0 {
             return Err(MapError::MisalignedBig { va, pa });
         }
-        if !mem.contains(pa) {
+        // 整段 2 MiB 都要落在模拟内存里，只看页首会放过越界的大页。
+        if !mem.contains(pa) || pa.raw() + BIG_PAGE_SIZE > mem.end().raw() {
             return Err(MapError::BadPhysAddr { pa });
         }
 
@@ -392,6 +398,11 @@ impl PageTable {
         if pte.is_leaf() || level == 0 {
             if !pte.is_leaf() {
                 return Err(MapError::Corrupt { va });
+            }
+            // 只认页首：否则一个页内地址就能把整张 2 MiB 大页拆掉。
+            let page_size = 1usize << (crate::memory::PAGE_SHIFT + 9 * level);
+            if va.raw() % page_size != 0 {
+                return Err(MapError::NotPageBase { level, va });
             }
             mem.write_u64(pte_pa, 0);
             return Ok(pte.ppn());
@@ -614,6 +625,70 @@ mod tests {
             f.pt.map_big(va, PhysAddr::new(0x8020_0000), PTE_R, &mut f.mem, &mut f.fa)
                 .unwrap_err();
         assert_eq!(err, MapError::AlreadyMapped { va });
+    }
+
+    /// 3 MiB 内存：上界不是 2 MiB 对齐，用来测大页越界。
+    fn fixture_3mib() -> Fixture {
+        let base = PhysAddr::new(0x8000_0000);
+        let mut mem = PhysMemory::new(base.raw(), 768 * PAGE_SIZE);
+        let mut fa = FrameAllocator::new(base, PhysAddr::new(base.raw() + 768 * PAGE_SIZE));
+        let pt = PageTable::new(&mut mem, &mut fa).unwrap();
+        Fixture { mem, fa, pt }
+    }
+
+    #[test]
+    fn map_big_rejects_range_past_memory_end() {
+        let mut f = fixture_3mib();
+        // 页首在内存内，但整段 2 MiB 会越过 3 MiB 的上界。
+        let pa = PhysAddr::new(0x8020_0000);
+        let err =
+            f.pt.map_big(
+                VirtAddr::new(0x20_0000).unwrap(),
+                pa,
+                PTE_R,
+                &mut f.mem,
+                &mut f.fa,
+            )
+            .unwrap_err();
+        assert_eq!(err, MapError::BadPhysAddr { pa });
+    }
+
+    #[test]
+    fn unmap_big_page_requires_base_address() {
+        let mut f = fixture_big();
+        f.pt.map_big(
+            VirtAddr::new(0x20_0000).unwrap(),
+            PhysAddr::new(0x8020_0000),
+            PTE_R,
+            &mut f.mem,
+            &mut f.fa,
+        )
+        .unwrap();
+
+        let va = VirtAddr::new(0x20_1000).unwrap();
+        let err = f.pt.unmap(va, &mut f.mem, &mut f.fa).unwrap_err();
+        assert_eq!(err, MapError::NotPageBase { level: 1, va });
+        // 报错之后大页必须原样保留，不能拆一半。
+        assert!(f
+            .pt
+            .translate(
+                VirtAddr::new(0x20_0000).unwrap(),
+                AccessType::Read,
+                &mut f.mem
+            )
+            .is_ok());
+    }
+
+    #[test]
+    fn unmap_rejects_unaligned_4k_address() {
+        let mut f = fixture();
+        let va = VirtAddr::new(0x1000).unwrap();
+        let pa = alloc_frame(&mut f);
+        f.pt.map(va, pa, PTE_R, &mut f.mem, &mut f.fa).unwrap();
+
+        let bad = VirtAddr::new(0x1001).unwrap();
+        let err = f.pt.unmap(bad, &mut f.mem, &mut f.fa).unwrap_err();
+        assert_eq!(err, MapError::NotPageBase { level: 0, va: bad });
     }
 
     #[test]

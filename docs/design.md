@@ -36,7 +36,7 @@ Lab2 的帧分配器作为页表的物理内存来源保留，同时用于演示
 2. **可交互**：REPL 命令 + 实验脚本 + 单命令模式，教师演示与学生探索共用一套接口。
 3. **可验证**：页表真实存放在内存中，翻译逐级读取；错误路径（缺页/权限）可复现。
 4. **可教学**：每个模块与 rCore 源文件一一对应，文档给出对照表与思考题。
-5. **可扩展**：命令层是纯状态机，便于第二阶段加入任务切换、COW、闯关模式。
+5. **可扩展**：命令层是纯状态机，便于第二阶段加入任务切换、闯关模式。
 
 ### 2.2 非目标
 
@@ -277,7 +277,7 @@ translate(va, access):
 2. **PTE 正确**：`(ppn << 10) | flags`，PPN 取 44 位，保留位不被污染。
 3. **边界**：`PhysMemory` 越界读写返回 `None/false`；`VirtAddr::new` 拒绝 `≥ 2^38`；
    `map` 拒绝未对齐与非内存内物理地址；`translate` 拒绝非叶子链末尾。
-4. **一致性**：`unmap` 清叶子项、回收变空的中间级页表并返回 PPN；`release` 归还所有页表帧，
+4. **一致性**：`unmap` 清叶子项、回收变空的中间级页表并返回 PPN（只接受页首地址，页内地址不会误拆大页）；`release` 归还所有页表帧，
    单元测试 `release_returns_all_table_frames` 验证"只剩数据帧"。
 5. **不变量**：分配器 `allocated` 与 `recycled` 的关系由多个测试守住；
    `demos_do_not_leak_except_leak_demo` 验证演示脚本不会偷偷泄漏。
@@ -288,11 +288,11 @@ translate(va, access):
 | --- | --- | --- |
 | 单元测试 | `src/*.rs` 内 `#[cfg(test)]` | 地址拆分、内存边界、分配/复用/耗尽、映射/翻译/缺页/权限、A/D 位、release |
 | 集成测试 | `tests/cli.rs` | 参数解析、脚本回放、`--check`、退出码、help/version |
-| 用例回归 | `cases/*.case` + `tests/cases_bundle.rs` | 8 个观察点：分配、RAII、遍历、权限、缺页、move、LIFO、全流程 |
+| 用例回归 | `cases/*.case` + `tests/cases_bundle.rs` | 10 个观察点：分配、RAII、遍历、权限、缺页、move、LIFO、全流程、2 MiB 大页、unmap 页首 |
 | 手工验收 | `examples/tour.txt` | 完整演示流程、实验脚本可重复运行 |
 
 ```bash
-cargo test                              # 51 项测试
+cargo test                              # 59 项测试
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
@@ -357,8 +357,8 @@ cargo fmt --check
 ```bash
 git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
-cargo test                     # 51 项测试
-cargo run -- --check cases     # 8 个配套用例
+cargo test                     # 59 项测试
+cargo run -- --check cases     # 10 个配套用例
 cargo run -- --exec examples/tour.txt
 ```
 

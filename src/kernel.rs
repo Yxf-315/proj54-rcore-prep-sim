@@ -90,6 +90,7 @@ impl Kernel {
             "walk" => self.cmd_walk(args),
             "fault" => self.cmd_fault(args),
             "demo" => self.cmd_demo(args),
+            "cow" => self.cmd_cow(),
             "lab" => self.cmd_lab(args),
             "reset" => self.cmd_reset(),
             "clear" => Ok(self.clear_screen()),
@@ -125,6 +126,7 @@ impl Kernel {
             row3("walk <va>", "逐级遍历 Sv39 页表", "walk 0x1000"),
             row3("fault <va> [r|w|x]", "模拟一次访存", "fault 0x2000 w"),
             row3("demo <名称>", "所有权演示", "demo raii"),
+            row3("cow", "写时复制演示", "cow"),
             row3("lab <lab2|lab3>", "运行实验脚本", "lab lab3"),
             row3("reset", "重建空白页表", "reset"),
             row3("clear", "清屏", "clear"),
@@ -152,6 +154,19 @@ impl Kernel {
                  \x20 map 0x2000 0x8021000 rx        # 手工指定物理地址\n\
                  \x20 map 0x200000 0x80200000 rw big # 建立 2 MiB 大页\n\n\
                  权限位：r 可读、w 可写、x 可执行、u 用户态可访问。"
+            }
+            "unmap" => {
+                "unmap <va>\n\n\
+                 拆掉 va 所在的页表项，并把因此变空的中间级页表还给分配器。\n\
+                 只接受页首地址：4 KiB 页给 0x1000 这样的地址，2 MiB 大页给 0x20_0000 这样的地址；\n\
+                 否则一个页内地址就会把整页拆错。\n\
+                 例子：unmap 0x1000 / unmap 0x200000"
+            }
+            "cow" => {
+                "cow\n\n\
+                 演示 fork 之后的写时复制：父子先共享同一页（Rc 引用计数 2），\n\
+                 子进程写入时才分配新帧、拷贝 4 KiB，随后父子各自独占（计数 1）。\n\
+                 对照 rCore：写共享页会触发 Store Page Fault，由 trap_handler 复制并改 PTE。"
             }
             "walk" => {
                 "walk <va>\n\n\
@@ -590,6 +605,44 @@ impl Kernel {
 
     // ---------------------------------------------------------------- 演示与实验
 
+    fn cmd_cow(&mut self) -> Result<String, String> {
+        let demo = crate::cow::demo(&self.fa, &mut self.mem)?;
+        let rows = vec![
+            row3(
+                "1. 父进程分配",
+                &format!("PPN {}", hex_ppn(demo.parent_ppn)),
+                "引用计数 1（独占）",
+            ),
+            row3(
+                "2. fork 共享",
+                &format!("PPN {}", hex_ppn(demo.shared_ppn)),
+                &format!("引用计数 {}，没有复制内容", demo.refs_shared),
+            ),
+            row3(
+                "3. 子进程写入",
+                &format!("PPN {}", hex_ppn(demo.child_ppn)),
+                &format!("复制一页后各自独占（各自 {}）", demo.refs_child),
+            ),
+        ];
+        let mut out = String::new();
+        out.push_str(&self.ui.title("写时复制（copy-on-write）"));
+        out.push('\n');
+        out.push_str(&self.ui.table(&["步骤", "物理帧", "说明"], &rows));
+        out.push_str("\n\n");
+        out.push_str(&format!(
+            "复制后的页内容与父页一致：{}。分配器：开始 {} 帧，复制完成时 {} 帧（父子各持一页），演示结束回到 {} 帧。\n",
+            if demo.content_kept { "是" } else { "否" },
+            demo.allocated_before,
+            demo.allocated_peak,
+            demo.allocated_end
+        ));
+        out.push_str(&self.ui.dim(
+            "对照 rCore：写共享页会触发 Store Page Fault，trap_handler 复制一页、改 PTE，\
+             再重新执行那条指令。",
+        ));
+        Ok(out)
+    }
+
     fn cmd_demo(&mut self, args: &[&str]) -> Result<String, String> {
         let name = args.first().ok_or_else(|| {
             "用法：demo <名称>。可选：move / clone / raii / leak / borrow / dangling / double-free"
@@ -910,6 +963,18 @@ mod tests {
 
     fn kernel() -> Kernel {
         Kernel::new(Ui::new(false))
+    }
+
+    #[test]
+    fn cow_demo_reports_shared_then_copied() {
+        let mut k = kernel();
+        let before = k.frame_stats().allocated;
+        let out = k.exec("cow").unwrap();
+        assert!(out.contains("写时复制"));
+        assert!(out.contains("引用计数 2"));
+        assert!(out.contains("各自独占"));
+        assert!(out.contains("Store Page Fault"));
+        assert_eq!(k.frame_stats().allocated, before, "演示结束后不应留下帧");
     }
 
     #[test]
