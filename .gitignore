@@ -5,3 +5,5 @@
 .vscode/*
 !.vscode/settings.json
 .DS_Store
+
+/proj54-SynRun-submission.zip
