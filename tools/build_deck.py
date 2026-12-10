@@ -195,7 +195,7 @@ def slide_position(prs, page):
     cards = [
         ("先模拟，后内核", "在用户态复刻帧分配与三级页表，建立正确心智模型"),
         ("单一知识点", "聚焦 Sv39 地址翻译；帧分配器作为页表的物理内存支撑"),
-        ("可交互、可判定", "输入 VA/PA/权限看全过程；8 个用例自动判分"),
+        ("可交互、可判定", "输入 VA/PA/权限看全过程；10 个用例自动判分"),
     ]
     for i, (title, desc) in enumerate(cards):
         x = 0.7 + i * 4.05
@@ -310,7 +310,7 @@ def slide_teaching(prs, page):
     header(s, "教学闭环：指导书 + 测例 + 试用", page)
     blocks = [
         ("实验指导书", "4 个实验：帧分配 / 页表遍历 / 缺页 / 扩展挑战\n含思考题、评分 rubric、FAQ"),
-        ("配套测例", "8 个 .case 用例 + 51 项 cargo test\nmemlab --check cases 一键判定"),
+        ("配套测例", "10 个 .case 用例 + 51 项 cargo test\nmemlab --check cases 一键判定"),
         ("教学试用", "5 名同学按指导书完成实验\n记录完成率、耗时、卡点与改进"),
     ]
     for i, (title, desc) in enumerate(blocks):
@@ -361,7 +361,7 @@ def slide_roadmap(prs, page):
     s = blank(prs)
     header(s, "路线图与致谢", page)
     bullets(s, [
-        "已完成：Lab2/Lab3 模拟、7 个所有权演示、51 项测试、8 个用例、文档与 CI",
+        "已完成：Lab2/Lab3 模拟、7 个所有权演示、51 项测试、10 个用例、文档与 CI",
         "下一阶段：Lab4 任务切换可视化、COW 引用计数、unmap 回收空页表",
         "远期：与真实 rCore 仓库联动的对照模式、WebAssembly 版本",
     ], y=1.5, size=18, h=2.8)

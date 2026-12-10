@@ -133,7 +133,7 @@ rcore-memlab/
 │   ├── ui.rs          # CJK 宽度正确的表格渲染
 │   ├── repl.rs        # 交互式命令行
 │   └── main.rs        # 入口：交互 / -c / --exec / --check
-├── cases/             # 8 个 .case 测试样例（对应 rCore 实验观察点）
+├── cases/             # 10 个 .case 测试样例（对应 rCore 实验观察点）
 ├── examples/tour.txt  # 完整演示脚本（可回放）
 ├── docs/
 │   ├── usage.md       # 使用说明（交付物之一）

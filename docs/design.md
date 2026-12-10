@@ -288,7 +288,7 @@ translate(va, access):
 | --- | --- | --- |
 | 单元测试 | `src/*.rs` 内 `#[cfg(test)]` | 地址拆分、内存边界、分配/复用/耗尽、映射/翻译/缺页/权限、A/D 位、release |
 | 集成测试 | `tests/cli.rs` | 参数解析、脚本回放、`--check`、退出码、help/version |
-| 用例回归 | `cases/*.case` + `tests/cases_bundle.rs` | 8 个观察点：分配、RAII、遍历、权限、缺页、move、LIFO、全流程 |
+| 用例回归 | `cases/*.case` + `tests/cases_bundle.rs` | 10 个观察点：分配、RAII、遍历、权限、缺页、move、LIFO、大页、全流程、unmap 回收 |
 | 手工验收 | `examples/tour.txt` | 完整演示流程、实验脚本可重复运行 |
 
 ```bash
@@ -358,7 +358,7 @@ cargo fmt --check
 git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
 cargo test                     # 51 项测试
-cargo run -- --check cases     # 8 个配套用例
+cargo run -- --check cases     # 10 个配套用例
 cargo run -- --exec examples/tour.txt
 ```
 

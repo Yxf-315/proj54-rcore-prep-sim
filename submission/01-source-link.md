@@ -4,9 +4,9 @@
 
 - 主仓库（GitHub）：`https://github.com/Yxf-315/proj54-rcore-prep-sim`
 - 分支：`main`
-- 标签：`v1.0.0`
-- 提交：`22cc7400e7ae4b1a1d2b71e7c073a96758044f05`
-- 希冀镜像：后续在希冀 GitLab 通过“导入 GitHub 仓库”生成，地址待补
+- 标签：`v1.1.0`（评审以此标签为准）
+- 提交：以 `v1.1.0` 标签指向的提交为准
+- 希冀镜像：从 GitHub 导入，地址待补
 
 > 老师要求先在 GitHub 上维护，评审前再导入/镜像到希冀 GitLab；
 > 两边保持同一份 `main` 分支即可。
