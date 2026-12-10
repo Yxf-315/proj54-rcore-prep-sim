@@ -1,0 +1,7 @@
+# 用例 10：unmap 回收空页表（对应 PageTable::unmap_at）
+# 预期：映射一页再拆除，L1/L0 两张空表被归还，输出回收数量。
+name: unmap 回收空页表
+cmd: map 0x1000 auto rw
+cmd: unmap 0x1000
+want: 回收页表帧
+want: 2 个
