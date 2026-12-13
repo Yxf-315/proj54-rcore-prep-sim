@@ -139,7 +139,7 @@ want: L0
 - 每个用例在**全新**的实验台上运行（互不影响）；
 - 所有 `want` 都是输出子串，全部命中即通过。
 
-自带 11 个用例，对应 rCore 实验的观察点：
+自带 12 个用例，对应 rCore 实验的观察点：
 
 | 文件 | 对应知识点 | 观察点 |
 | --- | --- | --- |
@@ -152,8 +152,9 @@ want: L0
 | `07_lab2_lifo.case` | 回收栈 | 释放的帧按 LIFO 复用 |
 | `08_lab3_sv39.case` | Lab3 全流程 | 映射/遍历/缺页/unmap |
 | `09_bigpage.case` | 2 MiB 大页 | 只走 L2/L1 两级，2 MiB 内偏移正确 |
-| `10_unmap_page_base.case` | unmap 语义 | 页内地址被拒，页首地址才拆 |
-| `11_cow.case` | 写时复制 | fork 后计数 2，写入后各自独占 |
+| `10_unmap_prune.case` | 空表回收 | `map` + `unmap` 后归还 2 个页表帧 |
+| `11_unmap_page_base.case` | unmap 语义 | 页内地址被拒，页首地址才拆 |
+| `12_cow.case` | 写时复制 | fork 后计数 2，写入后各自独占 |
 
 新增用例：复制一个 `.case`，改 `name/cmd/want`，再运行 `memlab --check cases` 验证。
 
