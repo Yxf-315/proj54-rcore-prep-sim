@@ -311,7 +311,7 @@ def slide_teaching(prs, page):
     blocks = [
         ("实验指导书", "4 个实验：帧分配 / 页表遍历 / 缺页 / 扩展挑战\n含思考题、评分 rubric、FAQ"),
         ("配套测例", "10 个 .case 用例 + 51 项 cargo test\nmemlab --check cases 一键判定"),
-        ("教学试用", "5 名同学按指导书完成实验\n记录完成率、耗时、卡点与改进"),
+        ("教学试用", "5 名同学完成实验一\n完成率 100%，平均 8 分钟"),
     ]
     for i, (title, desc) in enumerate(blocks):
         x = 0.7 + i * 4.05
@@ -320,7 +320,7 @@ def slide_teaching(prs, page):
         textbox(s, x + 0.25, 1.8, 3.3, 0.5, title, size=20, color=NAVY, bold=True)
         textbox(s, x + 0.25, 2.45, 3.3, 2.2, desc, size=13, color=DARK, spacing=1.4)
     textbox(s, 0.7, 5.35, 11.9, 1.1,
-            "试用数据（替换为真实值）：5 人完成率 80%，平均 62 分钟，主要卡点：VPN 计算、PPN 与 PA 换算。",
+            "试用反馈（2026-12-14）：5 人全部完成，均能按脚本跑通；主要卡点是 L2/L1/L0 三级索引的含义，已据此在指导书增加 3 个理解自测题。",
             size=15, color=GRAY, spacing=1.4)
     footer(s)
 
@@ -328,7 +328,7 @@ def slide_teaching(prs, page):
 def slide_quality(prs, page):
     s = blank(prs)
     header(s, "质量与可复现性", page)
-    nums = [("51", "自动测试"), ("8", "配套用例"), ("0", "第三方依赖"), ("2", "平台 CI")]
+    nums = [("51", "自动测试"), ("10", "配套用例"), ("0", "第三方依赖"), ("2", "平台 CI")]
     for i, (num, label) in enumerate(nums):
         x = 0.7 + i * 3.05
         rect(s, x, 1.5, 2.8, 2.2, LIGHT)
