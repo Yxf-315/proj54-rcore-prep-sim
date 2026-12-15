@@ -1,0 +1,27 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1712
+PlayResY: 1440
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Microsoft YaHei,75,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,5,0,8,40,40,70,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.22,0:00:16.08,Default,,0,0,0,,这是 proj54，rCore 配套预习模拟器，核心是 Sv39 地址翻译；帧分配器作为页表的物理内存支撑。
+Dialogue: 0,0:00:16.70,0:00:32.44,Default,,0,0,0,,模拟 64 MiB 物理内存，根页表占第一帧，satp 是 Sv39 模式；所有翻译都在这块内存里真实发生。
+Dialogue: 0,0:00:32.34,0:00:50.26,Default,,0,0,0,,分配三帧，水位线从 1 到 4；释放的帧进入回收栈，下次优先复用，这就是 rCore 的栈式分配器。
+Dialogue: 0,0:00:52.74,0:01:05.10,Default,,0,0,0,,FrameTracker 离开作用域自动归还；没有 Clone，所以同一帧不会有两个主人。
+Dialogue: 0,0:01:06.04,0:01:30.22,Default,,0,0,0,,建立映射后逐级遍历：L2、L1 指向下一级，L0 是叶子，R/W 权限在这。0x1000 右移 12 位是 1，所以 VPN[0]=1，最后一行是翻译出的物理地址。
+Dialogue: 0,0:01:30.24,0:01:45.98,Default,,0,0,0,,unmap 不只清叶子，还把变空的 L1、L0 还给分配器：帧数从 4 回到 2。
+Dialogue: 0,0:01:47.36,0:02:00.54,Default,,0,0,0,,2 MiB 大页只需 L2 和 L1 两级，L1 直接是叶子，覆盖 2 MiB，少一层页表。
+Dialogue: 0,0:02:00.56,0:02:07.06,Default,,0,0,0,,拆掉大页，空的 L1 表同样被回收。
+Dialogue: 0,0:02:08.56,0:02:19.50,Default,,0,0,0,,只读页写访问，权限异常定位在 L0：PTE 有效，但 W 位不允许。
+Dialogue: 0,0:02:20.40,0:02:36.68,Default,,0,0,0,,0x9000 的 L0 项无效，缺页在 L0；0x4000_0000 的 L2 项不存在，缺页在 L2。层级不同，内核要补的表也不同。
+Dialogue: 0,0:02:44.24,0:02:57.06,Default,,0,0,0,,10 个用例覆盖分配、遍历、缺页、大页、回收，一条命令全部判定。
+Dialogue: 0,0:02:57.14,0:03:02.90,Default,,0,0,0,,另有 51 项自动调试。
+Dialogue: 0,0:03:02.98,0:03:18.30,Default,,0,0,0,,11 月 27 日搭骨架，11 月 29 日队友补大页和回收，12 月 3 日做 walk 优化，两个人都有提交。
+Dialogue: 0,0:03:18.74,0:03:23.58,Default,,0,0,0,,代码、文档、指导书都在仓库。谢谢观看。

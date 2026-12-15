@@ -10,9 +10,9 @@
 | `02-design.docx` / `.pdf` | 设计实现文档（11 页） | 文档 30% |
 | `03-usage.docx` / `.pdf` | 使用说明（6 页） | 使用文档 |
 | `04-lab-guide.docx` / `.pdf` | 实验指导书（7 页） | 教学价值 10% |
-| `05-slides.pptx` / `.pdf` | 汇报幻灯片（12 页） | 演示答辩 20% |
-| `06-demo.mp4` | 演示视频（3 分 25 秒，已录制；体积较大不入库，随压缩包提交） | 演示答辩 20% |
-| `07-trial-record.xlsx` | 教学试用记录表（**待填真实数据**） | 教学验证 |
+| `05-slides.pptx` / `.pdf` | 汇报幻灯片（16 页，队伍定稿版） | 演示答辩 20% |
+| `06-demo.mp4` | 演示视频（3 分 25 秒，已烧录字幕） | 演示答辩 20% |
+| `07-trial-record.xlsx` | 教学试用记录表（5 人，2026-12-14） | 教学验证 |
 | `08-defense-handbook.docx` / `.pdf` | 答辩手册（8 分钟流程 + 20 问） | 答辩准备 |
 | `09-license.txt` | 开源协议说明 | 规范 10% |
 
@@ -22,8 +22,7 @@
 # 文档
 python tools/md2docx.py --input docs/design.md --output submission/02-design.docx \
   --title "设计实现文档" --subtitle "proj54 · 基于 Rust 的 rCore-Tutorial 配套预习模拟器" ...
-# 幻灯片
-python tools/build_deck.py --output submission/05-slides.pptx
+# 幻灯片为队伍定稿版（16 页），不再由脚本生成
 # 试用表
 python tools/build_trial_xlsx.py --output submission/07-trial-record.xlsx
 ```
