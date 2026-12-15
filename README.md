@@ -138,9 +138,7 @@ rcore-memlab/
 ├── docs/
 │   ├── usage.md       # 使用说明（交付物之一）
 │   ├── lab-guide.md   # 实验指导书
-│   ├── design.md      # 设计文档
-│   ├── video-script.md # 演示视频脚本
-│   └── roadmap.md     # 三阶段路线图
+│   └── design.md      # 设计文档
 ├── tests/             # 端到端测试 + 用例回归
 ├── submission/        # 提交材料包（PDF / PPTX / XLSX）
 ├── .github/workflows/ci.yml
@@ -171,23 +169,11 @@ cargo fmt --check
 A/D 位置位、重复映射拒绝、`release` 递归回收、大页两级遍历、`unmap` 回收空页表、
 命令解析、实验脚本可重复运行。
 
-## 路线图
-
-- **第一阶段（本仓库当前状态）**：Lab2 帧分配器 + Lab3 Sv39 页表（含 2 MiB 大页映射与
-  `unmap` 空表回收）+ 所有权演示 + 测试 + 文档。
-- **第二阶段**：`lab4` 任务切换可视化（TCB 所有权）、COW 演示、
-  交互式闯关模式（题目 + 自动判分）。
-- **第三阶段**：与真实 rCore 仓库联动的"对照模式"（同一操作在内核与模拟器中并排展示）、
-  WebAssembly 版本、教师端实验配置。
-
-详见 [docs/roadmap.md](docs/roadmap.md)。
-
 ## 相关文档
 
 - [使用说明](docs/usage.md) —— 安装、命令参数、5 分钟上手、用例格式、与 rCore 源码对照
 - [实验指导书](docs/lab-guide.md) —— 怎么上手、四个实验、思考题
 - [设计文档](docs/design.md) —— 需求、架构、数据结构、与 rCore 源码对照
-- [路线图](docs/roadmap.md)
 
 ## 许可
 
