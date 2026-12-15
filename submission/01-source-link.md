@@ -28,7 +28,7 @@ cargo run -- --exec examples/tour.txt
 ```
 src/            memory / frame / paging / ownership / kernel / cases / repl / main
 cases/          10 个 .case 测试样例（对应 rCore 实验观察点）
-docs/           使用说明、设计文档、实验指导书、视频脚本、路线图
+docs/           使用说明、设计文档、实验指导书、路线图
 examples/       tour.txt（完整演示脚本）
 tests/          端到端测试与用例回归
 Dockerfile      一键复现
