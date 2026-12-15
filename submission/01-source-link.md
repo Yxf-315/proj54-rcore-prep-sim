@@ -4,8 +4,7 @@
 
 - 主仓库（GitHub）：`https://github.com/Yxf-315/proj54-rcore-prep-sim`
 - 分支：`main`
-- 标签：`v1.1.0`（评审以此标签为准）
-- 提交：以 `v1.1.0` 标签指向的提交为准
+- 版本：以 `main` 分支最新提交为准
 - 希冀镜像：从 GitHub 导入，地址待补
 
 > 老师要求先在 GitHub 上维护，评审前再导入/镜像到希冀 GitLab；
@@ -18,7 +17,7 @@ git clone https://github.com/Yxf-315/proj54-rcore-prep-sim.git
 cd proj54-rcore-prep-sim
 
 cargo test                      # 51 项测试
-cargo run -- --check cases      # 8 个配套用例
+cargo run -- --check cases      # 10 个配套用例
 cargo run                       # 交互模式
 cargo run -- --exec examples/tour.txt
 ```
@@ -29,8 +28,8 @@ cargo run -- --exec examples/tour.txt
 
 ```
 src/            memory / frame / paging / ownership / kernel / cases / repl / main
-cases/          8 个 .case 测试样例（对应 rCore 实验观察点）
-docs/           使用说明、设计文档、实验指导书、视频脚本、答辩手册、14 天计划
+cases/          10 个 .case 测试样例（对应 rCore 实验观察点）
+docs/           使用说明、设计文档、实验指导书、视频脚本、路线图
 examples/       tour.txt（完整演示脚本）、demo-record.txt（录屏用）
 tests/          端到端测试与用例回归
 Dockerfile      一键复现

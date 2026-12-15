@@ -16,16 +16,7 @@
 | `08-defense-handbook.docx` / `.pdf` | 答辩手册（8 分钟流程 + 20 问） | 答辩准备 |
 | `09-license.txt` | 开源协议说明 | 规范 10% |
 
-## 生成方式（可复现）
-
-```bash
-# 文档
-python tools/md2docx.py --input docs/design.md --output submission/02-design.docx \
-  --title "设计实现文档" --subtitle "proj54 · 基于 Rust 的 rCore-Tutorial 配套预习模拟器" ...
-# 幻灯片为队伍定稿版（16 页），不再由脚本生成
-# 试用表
-python tools/build_trial_xlsx.py --output submission/07-trial-record.xlsx
-```
+## 格式转换
 
 DOCX → PDF 使用赛方/本机 LibreOffice：
 
@@ -33,12 +24,12 @@ DOCX → PDF 使用赛方/本机 LibreOffice：
 soffice --headless --convert-to pdf submission/02-design.docx
 ```
 
-## 提交前必改
+## 提交前核对
 
-1. `01-source-link.md` 中的仓库地址与 commit hash；
-2. `07-trial-record.xlsx` 中的试用数据（并把 `02-design.pdf` §13 重新导出）；
+1. `01-source-link.md` 中的仓库地址与版本引用；
+2. `07-trial-record.xlsx` 已填写 5 人试用记录；
 3. 文档封面日期与队伍信息；
-4. 视频文件已放入本目录（`06-demo.mp4`，约 130 MB），提交时随压缩包上传。
+4. 视频文件已放入本目录（`06-demo.mp4`，约 7.6 MB，已烧录字幕）。
 
 ## 许可
 

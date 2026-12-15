@@ -142,7 +142,6 @@ rcore-memlab/
 │   ├── video-script.md # 演示视频脚本
 │   └── roadmap.md     # 三阶段路线图
 ├── tests/             # 端到端测试 + 用例回归
-├── tools/             # 文档/幻灯片/试用表的生成脚本
 ├── submission/        # 提交材料包（PDF / PPTX / XLSX）
 ├── .github/workflows/ci.yml
 ├── .gitlab-ci.yml     # 希冀 GitLab 流水线
