@@ -3,12 +3,11 @@
 ## 仓库
 
 - 主仓库（GitHub）：`https://github.com/Yxf-315/proj54-rcore-prep-sim`
+- 希冀仓库（GitLab）：`https://gitlab.eduxiji.net/T2026100119913329/project3328605-427042`
 - 分支：`main`
 - 版本：以 `main` 分支最新提交为准
-- 希冀镜像：从 GitHub 导入，地址待补
 
-> 老师要求先在 GitHub 上维护，评审前再导入/镜像到希冀 GitLab；
-> 两边保持同一份 `main` 分支即可。
+> 两个仓库保持同一份 `main` 分支；评审以 `main` 最新提交为准。
 
 ## 构建与运行
 
